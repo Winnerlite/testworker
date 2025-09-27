@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Worker Test</title>
+    <style>
+        body { font-family: Arial; background: #111; color: white; padding: 20px; }
+        button { background: #d81b60; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; }
+        .result { background: #222; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        img { width: 120px; border-radius: 5px; margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <h2>🧪 Worker Test: tubetrailer.ukowills.workers.dev</h2>
+    
+    <button onclick="testSearch()">🔍 Test Search</button>
+    <button onclick="testVideoDetails()">🎥 Test Video Details</button>
+    <button onclick="testCache()">💾 Test Cache</button>
+    
+    <div id="result"></div>
+
+    <script>
+        const WORKER_URL = "https://tubetrailer.ukowills.workers.dev";
+        
+        async function testSearch() {
+            showResult("Testing search...");
+            try {
+                const response = await fetch(`${WORKER_URL}/search?q=avengers trailer&maxResults=5`);
+                const data = await response.json();
+                
+                let html = `<h3>✅ Search Works! Found ${data.items?.length || 0} videos</h3>`;
+                data.items?.forEach(video => {
+                    html += `
+                        <div style="display: flex; align-items: center; margin: 10px 0;">
+                            <img src="${video.snippet.thumbnails.medium.url}" alt="thumb">
+                            <div>
+                                <strong>${video.snippet.title}</strong><br>
+                                <small>Channel: ${video.snippet.channelTitle}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+                showResult(html);
+            } catch (error) {
+                showResult(`❌ Search Failed: ${error.message}`);
+            }
+        }
+        
+        async function testVideoDetails() {
+            showResult("Testing video details...");
+            try {
+                const response = await fetch(`${WORKER_URL}/videos?id=9bZkp7q19f0`); // Gangnam Style
+                const data = await response.json();
+                
+                if (data.items?.[0]) {
+                    const video = data.items[0];
+                    showResult(`
+                        <h3>✅ Video Details Work!</h3>
+                        <strong>Title:</strong> ${video.snippet.title}<br>
+                        <strong>Channel:</strong> ${video.snippet.channelTitle}<br>
+                        <strong>Views:</strong> ${video.statistics?.viewCount || 'N/A'}
+                    `);
+                } else {
+                    showResult("❌ No video data returned");
+                }
+            } catch (error) {
+                showResult(`❌ Video Details Failed: ${error.message}`);
+            }
+        }
+        
+        async function testCache() {
+            showResult("Testing cache (make same request twice)...");
+            
+            // First request
+            const start1 = Date.now();
+            await fetch(`${WORKER_URL}/search?q=test cache&maxResults=2`);
+            const time1 = Date.now() - start1;
+            
+            // Second request (should be faster if cached)
+            const start2 = Date.now();
+            await fetch(`${WORKER_URL}/search?q=test cache&maxResults=2`);
+            const time2 = Date.now() - start2;
+            
+            showResult(`
+                <h3>⏱️ Cache Test Results:</h3>
+                First request: ${time1}ms<br>
+                Second request: ${time2}ms<br>
+                ${time2 < time1 ? '✅ Cache working!' : '⚠️ Cache may not be working'}
+            `);
+        }
+        
+        function showResult(content) {
+            document.getElementById('result').innerHTML = `<div class="result">${content}</div>`;
+        }
+      
+    </script>
+</body>
+</html>
